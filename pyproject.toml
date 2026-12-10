@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "banshi"
+name = "service_checklist"
 version = "0.1.0"
 description = "办事清单：办事一次说清"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-banshi = "banshi.iface.cli:app"
+service_checklist = "service_checklist.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["banshi"]
+packages = ["service_checklist"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["banshi"]
+known-first-party = ["service_checklist"]

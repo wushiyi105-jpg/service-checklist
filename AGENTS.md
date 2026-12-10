@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-40-banshi-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-40-service-checklist-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m banshi intake --input examples/banshi-case.json`
-- Web：`uvicorn banshi.iface.web:app`
+- CLI：`python -m service_checklist intake --input examples/service-checklist-case.json`
+- Web：`uvicorn service_checklist.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

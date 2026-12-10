@@ -1,4 +1,4 @@
-"""Typer command line for banshi."""
+"""Typer command line for service_checklist."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from banshi import __version__
-from banshi.domain.engine import CaseValidationError, build_draft, load_case
+from service_checklist import __version__
+from service_checklist.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="办事清单：办事一次说清")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "banshi-case.json"
-    console.print(f"package=banshi version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "service-checklist-case.json"
+    console.print(f"package=service_checklist version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)

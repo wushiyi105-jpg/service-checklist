@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m banshi intake --input examples/banshi-case.json --out draft.json
-uvicorn banshi.iface.web:app --reload
+python -m service_checklist intake --input examples/service-checklist-case.json --out draft.json
+uvicorn service_checklist.iface.web:app --reload
 ```
 
 ## Author

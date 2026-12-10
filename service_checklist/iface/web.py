@@ -1,4 +1,4 @@
-"""FastAPI entry point for banshi."""
+"""FastAPI entry point for service_checklist."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from banshi import __version__
-from banshi.domain.engine import CaseValidationError, build_draft
+from service_checklist import __version__
+from service_checklist.domain.engine import CaseValidationError, build_draft
 
 app = FastAPI(title="办事清单", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
