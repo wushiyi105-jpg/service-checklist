@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ record.report_id }} · {{ title }}</title>
+  <style>
+    :root { --ink: #16233a; --muted: #5b6b85; --line: #dde4f0; --accent: #1f6feb; --warn: #b45309; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+           background: #f4f7fc; color: var(--ink); }
+    main { max-width: 960px; margin: 0 auto; padding: 36px 20px 64px; }
+    h1 { font-size: 24px; margin: 0 0 6px; }
+    .badge { display: inline-block; background: #e8f0fe; color: var(--accent);
+             border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 20px 0; }
+    .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .tile span { display: block; color: var(--muted); font-size: 12px; }
+    .tile strong { font-size: 20px; }
+    h2 { font-size: 17px; margin: 28px 0 10px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--line); font-size: 13px; text-align: left; }
+    th { background: #eef3fb; color: var(--muted); }
+    ul { margin: 8px 0 0 18px; padding: 0; font-size: 14px; }
+    a { color: var(--accent); text-decoration: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{ title }}</h1>
+  <p><span class="badge">{{ status_labels[facts.status] }} · {{ record.report_id }}</span></p>
+
+  <div class="grid">
+    <div class="tile"><span>材料总数</span><strong>{{ counts.doc_total }}</strong></div>
+    <div class="tile"><span>待补</span><strong>{{ counts.gap_count }}</strong></div>
+    <div class="tile"><span>步骤</span><strong>{{ counts.step_count }}</strong></div>
+    <div class="tile"><span>预计取证</span><strong>{{ facts.timeline.finish_date }}</strong></div>
+  </div>
+
+  <h2>一次性材料清单</h2>
+  <table>
+    <tr><th>编号</th><th>材料</th><th>级别</th><th>状态</th><th>说明</th></tr>
+    {% for row in documents %}
+    <tr>
+      <td>{{ row.doc_id }}</td><td>{{ row.name }}</td><td>{{ row.level }}</td>
+      <td>{{ doc_states[row.state] }}</td><td>{{ row.note }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>办理路径</h2>
+  <table>
+    <tr><th>步骤</th><th>环节</th><th>渠道</th><th>责任方</th><th>日期</th></tr>
+    {% for row in steps %}
+    <tr>
+      <td>{{ row.step_id }}</td><td>{{ row.name }}</td>
+      <td>{{ channel_labels[row.channel] }}</td><td>{{ row.owner }}</td><td>{{ row.date }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>风险提示</h2>
+  <ul>
+    {% for row in risks %}<li>[{{ row.level }}] {{ row.text }}</li>{% endfor %}
+  </ul>
+
+  <h2>摘要</h2>
+  <p>{{ record.payload.summary }}</p>
+
+  <h2>门禁 {{ gates.passed }}/{{ gates.total }}</h2>
+  <ul>
+    {% for code, label in check_labels.items() %}
+    <li>{{ code }} {{ label }}{% if code in gates.failed_codes %} · <b>未通过</b>{% endif %}</li>
+    {% endfor %}
+  </ul>
+
+  <p class="muted">
+    <a href="/page/{{ record.report_id }}">查看完整报告</a> ·
+    <a href="/package/{{ record.report_id }}">机器包</a> ·
+    证据摘要 {{ record.proof[:16] }}…
+  </p>
+</main>
+</body>
+</html>

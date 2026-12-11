@@ -1,39 +1,51 @@
 {
-  "case_id": "service-checklist-synthetic-001",
-  "title": "办事清单",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
-  "facts": {
-    "synthetic": true,
-    "scenario": "合成样例：办事清单；仅用于建仓与契约测试，不代表真实业务记录",
-    "applicant": {
-      "region": "示例地区",
-      "status": "合成条件"
-    },
-    "policy_refs": [
-      {
-        "name": "合成政策",
-        "version": "2026-12-10"
-      }
-    ],
-    "petition": {
-      "matter": "合成事项",
-      "history": []
-    },
-    "invoice": {
-      "number": "SYN-INV-001",
-      "amount": 320.0,
-      "currency": "CNY"
-    },
-    "matter": "合成办理事项"
+  "case_id": "SVC-2026-1212",
+  "title": "居住证首次申领办事清单",
+  "context": "合成样例：深圳市居住证首次申领，仅用于演示与合成测试，不代表真实办理结果。",
+  "matter": {
+    "code": "residence-permit-first",
+    "name": "居住证首次申领",
+    "category": "residence",
+    "region": "深圳市",
+    "authority": "市公安局人口管理支队",
+    "online": true,
+    "fee": 0
   },
-  "sources": [
+  "applicant": {
+    "name": "林晓",
+    "hukou": "非深户",
+    "age": 32,
+    "married": true,
+    "has_rent_contract": true,
+    "residence_registered_months": 8,
+    "social_security_months": 15,
+    "existing_permit": false,
+    "photo_receipt_days": 45,
+    "proxy": false,
+    "lease_months_left": 8
+  },
+  "documents_provided": [
+    "D-01"
+  ],
+  "policy_refs": [
     {
-      "name": "办事清单合成样例",
-      "version": "2026-12-10",
-      "note": "synthetic fixture"
+      "name": "深圳经济特区居住证条例",
+      "version": "2026-01"
     }
   ],
+  "sources": [
+    {
+      "name": "深圳市政务服务事项办事指南（居住证首次申领）",
+      "version": "2026-12"
+    },
+    {
+      "name": "深圳经济特区居住证条例",
+      "version": "2026-01"
+    }
+  ],
+  "as_of": "2026-12-12",
   "user_preferences": [
-    "待阶段 B 由用户输入补充"
+    "希望周末到窗口办理",
+    "希望证件邮寄到家"
   ]
 }

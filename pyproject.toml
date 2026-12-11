@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "service_checklist"
-version = "0.1.0"
+version = "0.2.0"
 description = "办事清单：办事一次说清"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -37,6 +37,8 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+# 中文报告模板、材料名称与断言文本按语义整句书写，硬折行会破坏可读性与报告字节稳定性。
+ignore = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["service_checklist"]

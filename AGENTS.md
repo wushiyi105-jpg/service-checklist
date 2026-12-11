@@ -1,24 +1,23 @@
-# AGENTS.md
+# AGENTS
 
-本仓属于 `next40-20261210`，任务 ID `next40-40-service-checklist-20261210`。
+给接手本仓的代理与协作者。
 
-## 必读
+## 事实与文本的边界
 
-1. `docs/PRODUCT_STANDARD.md`：立项与商用交付标准。
-2. `docs/AI_CAPABILITIES.md`：本仓模型任务、规则边界与当前阶段。
-3. `docs/BUILD_STATUS.md`：当前构建事实，不得把骨架写成完成。
+- 结论、材料状态、缺口数、等待天数、日期、费用、锚点、数字白名单一律由 `service_checklist/domain/facts.py` 算出。
+- 模型只写步骤指引、材料获取说明、风险与摘要；改这些字段后必须重跑 `gate.evaluate`。
+- 出现新的业务数字时，同步 `tests/test_facts.py`、`scripts/ci_evidence.py` 的期望值与 README 基线。
 
-## 工程入口
+## 本地自检顺序
 
-- CLI：`python -m service_checklist intake --input examples/service-checklist-case.json`
-- Web：`uvicorn service_checklist.iface.web:app`
-- 测试：`pytest -q`
-- 静态检查：`ruff check .`
+1. `ruff check .`
+2. `python -m compileall -q service_checklist tests scripts`
+3. `python scripts/ci_evidence.py`（合成 HTTP，不接真实模型）
+4. 纯函数重放核对测试断言；项目 pytest 只在远端 CI 跑。
 
-## 硬约束
+## 改动禁区
 
-- 模型必须参与正式核心结果；规则只能完成可复算硬事实，不能假装模型成功。
-- 金额、比率、阈值、资格等硬条件不能被模型改写。
-- 无 Key、超时、非法输出、未知引用时保留失败状态和输入草稿。
-- 不使用真实 Key 提交或截图；合成端点与真实模型效果分开记录。
-- 不 fork、不导入第三方仓库历史、不复制成品改标。
+- 不要改 `RULE_VERSION`、`SCHEMA_VERSION` 之外的契约字段名；包结构对下游是契约。
+- 不要移动已发布版本号；改内容发新版本并在 CHANGELOG 注明。
+- 不要引入真实 Key；`.env.example` 只放占位。
+- 证据文件必须 `newline="\n"` 写出，否则与 Linux CI 字节不一致。

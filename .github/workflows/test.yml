@@ -25,12 +25,69 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint
         run: ruff check .
+      - name: Compile
+        run: python -m compileall -q service_checklist tests scripts
       - name: Test
         run: pytest -q --junitxml=junit.xml
+      - name: Synthetic evidence
+        run: python scripts/ci_evidence.py
+      - name: Verify evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("build/ci-summary.json").read_text(encoding="utf-8"))
+          assert data["gates"]["passed"] == data["gates"]["total"] == 24, data["gates"]
+          assert data["counts"]["doc_total"] == 8 and data["counts"]["gap_count"] == 4, data["counts"]
+          assert data["status"] == "needs_prereq" and data["wait_days"] == 120, data
+          assert data["report_bytes"] > 0 and data["package_bytes"] > 0
+          assert data["deterministic"] is True
+          assert data["gate_failure"], "broken output must fail gates"
+          assert data["missing_config"] == "ModelConfigError"
+          assert data["http_requests"] == 2
+          sheet = Path("build/sheet.md").read_bytes()
+          assert b"\r\n" not in sheet
+          print("evidence ok", data["report_id"])
+          PY
+      - name: Verify report structure
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("build/sheet.md").read_text(encoding="utf-8")
+          for section in (
+              "一、办理结论", "二、事项与申请人基线", "三、一次性材料清单", "四、办理路径",
+              "五、缺口与补件", "六、时限与费用", "七、风险提示", "八、规则与门禁",
+          ):
+              assert text.count(section) == 1, section
+          assert sum(1 for line in text.splitlines() if line.startswith("| D-")) == 8
+          assert sum(1 for line in text.splitlines() if line.startswith("| S-")) == 6
+          print("structure ok", len(text.encode("utf-8")))
+          PY
+      - name: Verify package
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          body = Path("build/package.txt").read_text(encoding="utf-8")
+          head, rest = body.split("\n", 1)
+          parsed = json.loads(rest)
+          assert head == f"package: {parsed['report_id']}"
+          assert parsed["schema_version"] == "0.2"
+          assert len(parsed["documents"]) == 8 and len(parsed["steps"]) == 6
+          assert parsed["gates"]["passed"] == 24
+          print("package ok", parsed["report_id"])
+          PY
       - name: Upload JUnit
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
+          if-no-files-found: warn
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: build/
           if-no-files-found: warn
