@@ -151,6 +151,7 @@ def test_cli_run_with_stub(stub_model: Any, store_db: Path) -> None:
 
 
 def test_cli_config_error(stub_model: Any, store_db: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_BASE_URL", raising=False)
     monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_URL", raising=False)
     result = CliRunner().invoke(cli_app, ["run", "-i", str(CASE_PATH)])
     assert result.exit_code == 3

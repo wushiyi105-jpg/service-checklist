@@ -14,7 +14,7 @@ from tests.fixture_model import build_output
 def test_payload_shape(sample_case: dict[str, Any], facts: dict[str, Any]) -> None:
     payload = model.build_payload(sample_case, facts)
     assert payload["rule_version"] == "SVC-RULE-2026.1"
-    assert payload["schema_version"] == "0.2"
+    assert payload["schema_version"] == "0.3"
     assert payload["status"] == "needs_prereq"
     assert [row["doc_id"] for row in payload["documents"]] == ["D-02", "D-03", "D-05", "D-06"]
     assert [row["step_id"] for row in payload["steps"]] == ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06"]
@@ -91,6 +91,7 @@ def test_timeout_mapped(stub_model: Any, sample_case: dict[str, Any], facts: dic
 
 
 def test_missing_config(monkeypatch: pytest.MonkeyPatch, sample_case: dict[str, Any], facts: dict[str, Any]) -> None:
+    monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_BASE_URL", raising=False)
     monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_URL", raising=False)
     monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_API_KEY", raising=False)
     with pytest.raises(model.ModelConfigError):

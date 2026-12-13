@@ -53,7 +53,8 @@ def record(sample_case: dict[str, Any], facts: dict[str, Any], output: dict[str,
 @pytest.fixture()
 def stub_model(monkeypatch: pytest.MonkeyPatch) -> Any:
     with StubModel() as stub:
-        monkeypatch.setenv("SERVICE_CHECKLIST_MODEL_URL", stub.base_url)
+        monkeypatch.setenv("SERVICE_CHECKLIST_MODEL_BASE_URL", stub.base_url)
+        monkeypatch.delenv("SERVICE_CHECKLIST_MODEL_URL", raising=False)
         monkeypatch.setenv("SERVICE_CHECKLIST_MODEL_API_KEY", "synthetic-key")
         monkeypatch.setenv("SERVICE_CHECKLIST_MODEL_NAME", "synthetic-model")
         monkeypatch.setenv("SERVICE_CHECKLIST_MODEL_TIMEOUT", "5")
