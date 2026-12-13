@@ -67,3 +67,5 @@ python scripts/ci_evidence.py
 ## 来源与免责
 
 样例为虚构合成数据（深圳市居住证首次申领），仅用于演示与测试；真实办理请以属地政务公开的办事指南为准，并标注地区、生效日期与版本。
+
+Genevieve Archer · GitHub @wushiyi105-jpg · JohnAbuhl@outlook.com

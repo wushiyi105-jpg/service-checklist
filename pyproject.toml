@@ -9,7 +9,7 @@ description = "办事清单：办事一次说清"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Dazhao" }]
+authors = [{ name = "Genevieve Archer", email = "JohnAbuhl@outlook.com" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",

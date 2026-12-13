@@ -67,3 +67,5 @@ python scripts/ci_evidence.py
 
 The sample is synthetic (Shenzhen residence-permit first issue) and is used for demonstration and tests only.
 Real use must follow the local government service guide and cite region, effective date and version.
+
+Genevieve Archer · GitHub @wushiyi105-jpg · JohnAbuhl@outlook.com
