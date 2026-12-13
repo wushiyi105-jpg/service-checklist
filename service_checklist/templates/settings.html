@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>模型与密钥设置</h1><p>BYOK 只保存在本机 SQLite；页面只回显末四位。清空后回退环境变量。</p></section>
+<div class="row">
+  <div class="card">
+    <h2>保存</h2>
+    <p class="small muted">当前来源：{{ settings.source }} · 掩码 {{ settings.key_masked or '未设置' }}</p>
+    <p><label>Base URL<br><input id="base_url" value="{{ settings.base_url }}" placeholder="https://api.example.com/v1"></label></p>
+    <p><label>模型名<br><input id="model" value="{{ settings.model }}" placeholder="model-name"></label></p>
+    <p><label>API Key<br><input id="api_key" type="password" placeholder="首次保存必填；留空沿用旧值"></label></p>
+    <p><button class="btn" onclick="save()">保存并启用</button> <button class="btn secondary" onclick="probe()">连通性探测</button> <button class="btn danger" onclick="clearKey()">清空密钥</button></p>
+    <p id="msg" class="small muted"></p>
+  </div>
+  <div class="card">
+    <h2>说明</h2>
+    <ul class="small">
+      <li>密钥经 SHA-256 派生密钥异或后 Base64 落库，不写日志。</li>
+      <li>`POST /settings/probe` 只发一条“只回复 OK”的最小请求。</li>
+      <li>模型只写办理指引、材料说明、风险与摘要，不能改结论、日期和步骤顺序。</li>
+    </ul>
+  </div>
+</div>
+<script>
+async function save(){
+ const b={base_url:document.getElementById('base_url').value,model:document.getElementById('model').value,api_key:document.getElementById('api_key').value};
+ const r=await fetch('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+ const d=await r.json();document.getElementById('msg').textContent=r.ok?('已保存，来源 '+d.source+'，掩码 '+d.key_masked):('失败：'+(d.detail||r.status));
+}
+async function probe(){const r=await fetch('/settings/probe',{method:'POST'});const d=await r.json();document.getElementById('msg').textContent=d.status+'：'+d.detail;}
+async function clearKey(){const r=await fetch('/settings',{method:'DELETE'});const d=await r.json();document.getElementById('msg').textContent='已清空，来源 '+d.source;}
+</script>
+{% endblock %}

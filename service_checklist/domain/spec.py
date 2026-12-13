@@ -19,7 +19,7 @@ CHANNEL_LABELS = {"online": "全程网办", "window": "需到窗口", "both": "�
 
 RULE_VERSION = "SVC-RULE-2026.1"
 REPORT_PREFIX = "SVC-"
-SCHEMA_VERSION = "0.2"
+SCHEMA_VERSION = "0.3"
 MAX_SOURCES = 6
 
 # 业务常数：全部按天/月显式写出，便于复算

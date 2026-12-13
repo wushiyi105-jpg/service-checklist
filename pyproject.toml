@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "service_checklist"
-version = "0.2.0"
+version = "0.3.0"
 description = "办事清单：办事一次说清"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>{{ title }}</h1><p>{{ record.report_id }} · {{ status_labels[facts.status] }} · v{{ record.version }} · 门禁 {{ gates.passed }}/{{ gates.total }}</p></section>
+<div class="grid">
+  <div class="card metric"><div class="label">材料</div><div class="value">{{ counts.doc_total }}</div></div>
+  <div class="card metric"><div class="label">待补</div><div class="value">{{ counts.gap_count }}</div></div>
+  <div class="card metric"><div class="label">步骤</div><div class="value">{{ counts.step_count }}</div></div>
+  <div class="card metric"><div class="label">前置等待</div><div class="value">{{ facts.prereq.wait_days }} 天</div></div>
+</div>
+<div class="row">
+  <div class="card">
+    <h2>逐单与补件</h2>
+    <table><tr><th>材料</th><th>状态</th><th>说明</th></tr>
+    {% for row in documents %}
+    <tr><td>{{ row.doc_id }} {{ row.name }}</td><td><span class="pill {% if row.state == 'gap' %}warn{% elif row.state == 'ready' %}ok{% endif %}">{{ doc_states[row.state] }}</span></td><td>{{ row.note }}</td></tr>
+    {% endfor %}
+    </table>
+    <h3>风险</h3>
+    <ul>{% for row in risks %}<li>[{{ row.level }}] {{ row.text }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    <h2>锚点与摘要</h2>
+    <ul>{% for anchor in anchors %}<li>{{ anchor }}</li>{% endfor %}</ul>
+    <p class="small muted">计划摘要 <span class="mono">{{ plan_sha256[:16] or '—' }}</span><br>终稿摘要 <span class="mono">{{ final_sha256[:16] or '—' }}</span></p>
+    <h3>办理步骤</h3>
+    <table>{% for row in steps %}<tr><td>{{ row.step_id }}</td><td>{{ row.name }}</td><td>{{ row.date }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><h2>核对单全文</h2><pre>{{ record.report }}</pre></div>
+{% endblock %}

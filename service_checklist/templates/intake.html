@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>录入办事条件</h1><p>粘贴或修改 JSON，提交后由程序计算结论、材料状态与办理步骤；模型只写说明和指引。</p></section>
+<div class="card">
+  <textarea id="case">{{ sample }}</textarea>
+  <p style="margin-top:12px"><button class="btn" onclick="run()">生成核对单</button> <span id="msg" class="small muted"></span></p>
+  <pre id="out" style="display:none"></pre>
+</div>
+<script>
+async function run(){
+  const msg=document.getElementById('msg'), out=document.getElementById('out');
+  msg.textContent='运行中…';
+  try{
+    const body=JSON.parse(document.getElementById('case').value);
+    const r=await fetch('/checklists',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();
+    if(!r.ok){msg.textContent='失败：'+(data.detail||r.status);out.style.display='none';return;}
+    msg.textContent='已生成 '+data.report_id+'，门禁 '+data.gates.passed+'/'+data.gates.total;
+    out.style.display='block';out.textContent=data.report;
+  }catch(e){msg.textContent='JSON 解析失败：'+e.message;}
+}
+</script>
+{% endblock %}

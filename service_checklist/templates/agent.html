@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>Agent 工作区</h1><p>tool-or-final：最多 5 步，final 前至少两个不同工具；确认时重算计划、终稿与证明摘要，并逐工具重放观测 SHA。</p></section>
+<div class="grid">
+  <div class="card metric"><div class="label">Agent 运行</div><div class="value">{{ agent_stats.agent_runs }}</div></div>
+  <div class="card metric"><div class="label">已确认</div><div class="value">{{ agent_stats.agent_confirms }}</div></div>
+  <div class="card metric"><div class="label">工具调用</div><div class="value">{{ agent_stats.tool_calls }}</div></div>
+  <div class="card metric"><div class="label">BYOK 来源</div><div class="value" style="font-size:20px">{{ settings.source }}</div></div>
+</div>
+<div class="row">
+  <div class="card">
+    <h2>七个只读工具</h2>
+    <table><tr><th>工具</th><th>说明</th><th>参数</th></tr>
+    {% for tool in tools %}
+    <tr><td class="mono">{{ tool.name }}</td><td>{{ tool.description }}</td><td class="mono">{{ tool.parameters|join(', ') or '—' }}</td></tr>
+    {% endfor %}
+    </table>
+    <p class="small muted">步数上限 {{ tool_step_limit }}；工具只读，不允许写库。</p>
+  </div>
+  <div class="card">
+    <h2>运行与确认</h2>
+    {% if record %}
+    <p>当前报告 <a href="/page?report_id={{ record.report_id }}">{{ record.report_id }}</a> · v{{ record.version }} · {{ record.status }}</p>
+    <p class="small muted">计划 {{ record.plan_sha256[:12] }}… / 终稿 {{ record.final_sha256[:12] }}…</p>
+    {% if record.agent_plan %}
+    <table><tr><th>步</th><th>动作</th><th>工具/参数</th></tr>
+    {% for row in record.agent_plan %}
+    <tr><td>{{ row.step }}</td><td>{{ row.action }}</td><td class="mono">{{ row.tool or 'final' }}{% if row.args %} {{ row.args }}{% endif %}</td></tr>
+    {% endfor %}
+    </table>
+    {% else %}
+    <p class="muted">该记录不是 Agent 生成。</p>
+    {% endif %}
+    {% else %}
+    <p class="muted">还没有记录，先运行样例。</p>
+    {% endif %}
+    <p style="margin-top:14px"><button class="btn" onclick="runAgent()">运行 Agent（样例）</button> <button class="btn secondary" onclick="confirmAgent()">确认</button></p>
+    <p id="msg" class="small muted"></p>
+  </div>
+</div>
+<script>
+let current='{{ record.report_id if record else "" }}';
+async function runAgent(){
+  const msg=document.getElementById('msg');msg.textContent='运行中…';
+  const r=await fetch('/agent/run',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await r.json();
+  if(!r.ok){msg.textContent='失败：'+(d.detail||r.status);return;}
+  current=d.report_id;msg.textContent='已生成 '+d.report_id+'，'+d.agent_summary.step_count+' 步 / '+d.agent_summary.tool_calls+' 次工具，门禁 '+d.gates.passed+'/'+d.gates.total;
+}
+async function confirmAgent(){
+  if(!current){document.getElementById('msg').textContent='先运行 Agent';return;}
+  const r=await fetch('/agent/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({report_id:current})});
+  const d=await r.json();
+  document.getElementById('msg').textContent=r.ok?('已确认 v'+d.version):('失败：'+(d.detail||r.status));
+}
+</script>
+{% endblock %}

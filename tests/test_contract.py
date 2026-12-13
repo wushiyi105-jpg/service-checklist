@@ -54,7 +54,7 @@ def test_package_roundtrip(record: dict[str, Any]) -> None:
 def test_gate_labels_cover_spec() -> None:
     assert len(spec.CHECK_LABELS) == 24
     assert len(spec.RULES) == 9
-    assert spec.SCHEMA_VERSION == "0.2"
+    assert spec.SCHEMA_VERSION == "0.3"
 
 
 def test_cli_intake_and_doctor(tmp_path: Path) -> None:

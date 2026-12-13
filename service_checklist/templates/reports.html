@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>核对单台账</h1><p>本机 {{ counts.reports }} 份，已确认 {{ counts.confirmed }} 份。</p></section>
+<div class="card">
+<table>
+<tr><th>报告号</th><th>事项</th><th>状态</th><th>门禁</th><th>更新时间</th></tr>
+{% for item in items %}
+<tr><td><a href="/page?report_id={{ item.report_id }}">{{ item.report_id }}</a></td><td>{{ item.title }}</td><td>{{ item.status }}</td><td>{{ item.gates_passed }}/{{ item.gates_total }}</td><td>{{ item.updated_at }}</td></tr>
+{% else %}
+<tr><td colspan="5" class="muted">暂无记录。</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endblock %}

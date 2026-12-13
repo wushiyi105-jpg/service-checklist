@@ -72,6 +72,22 @@ def build_draft(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def now_iso() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _render(facts: dict[str, Any], output: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
+    """Render once with empty gates to obtain the 24-label probe, then evaluate."""
+    case = facts["case"]
+    empty = {"passed": 0, "total": len(spec.CHECK_LABELS), "failures": [], "failed_codes": []}
+    probe = render.render_report(case, facts, output, empty)
+    gates = gate_mod.evaluate(case, facts, output, probe)
+    report = render.render_report(case, facts, output, gates)
+    package_obj = render.render_package(case, facts, output, gates)
+    package = render.render_package_text(package_obj)
+    return report, package, gates
+
+
 def _record_from(
     case: dict[str, Any],
     facts: dict[str, Any],
@@ -101,7 +117,7 @@ def _record_from(
         "package_obj": package_obj,
         "proof": _proof(digest, report, package),
         "edits": edits or {},
-        "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "updated_at": now_iso(),
     }
 
 

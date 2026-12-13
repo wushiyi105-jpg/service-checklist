@@ -1,60 +1,41 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }}</title>
-  <style>
-    :root { --ink: #16233a; --muted: #5b6b85; --line: #dde4f0; --accent: #1f6feb; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-           background: #f4f7fc; color: var(--ink); }
-    main { max-width: 900px; margin: 0 auto; padding: 40px 20px 64px; }
-    h1 { font-size: 28px; margin: 0 0 8px; }
-    p.lead { color: var(--muted); margin: 0 0 24px; }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-    .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-    .tile span { display: block; color: var(--muted); font-size: 13px; }
-    .tile strong { font-size: 22px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 20px;
-            border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
-    th { background: #eef3fb; color: var(--muted); font-weight: 600; }
-    a { color: var(--accent); text-decoration: none; }
-    .note { color: var(--muted); font-size: 13px; margin-top: 18px; }
-  </style>
-</head>
-<body>
-<main>
-  <h1>{{ title }}</h1>
-  <p class="lead">{{ difference }} · 规则 {{ rule_version }} · v{{ version }}</p>
-
-  <div class="grid">
-    <div class="tile"><span>报告总数</span><strong>{{ counts.reports }}</strong></div>
-    <div class="tile"><span>已确认</span><strong>{{ counts.confirmed }}</strong></div>
-    <div class="tile"><span>累计通过门禁</span><strong>{{ counts.gates_passed }}</strong></div>
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <h1>把材料一次性说清<br>把路径提前走通</h1>
+  <p>{{ difference }}：先由程序判定事项结论、材料状态与办理步骤，再把每一步要带什么、去哪里、何时能拿证写成可执行清单。</p>
+</section>
+<div class="grid">
+  <div class="card metric"><div class="label">已生成核对单</div><div class="value">{{ counts.reports }}</div><div class="small muted">本机 SQLite 记录</div></div>
+  <div class="card metric"><div class="label">已人工确认</div><div class="value">{{ counts.confirmed }}</div><div class="small muted">确认后锁定内容</div></div>
+  <div class="card metric"><div class="label">累计门禁</div><div class="value">{{ counts.gates_passed }}</div><div class="small muted">每次 24 项</div></div>
+  <div class="card metric"><div class="label">Agent 运行 / 工具调用</div><div class="value">{{ agent_stats.agent_runs }} / {{ agent_stats.tool_calls }}</div><div class="small muted">确认 {{ agent_stats.agent_confirms }} 次</div></div>
+</div>
+<div class="row">
+  <div class="card">
+    <h2>样例结论</h2>
+    <p class="small muted">{{ sample.matter.name }} · {{ sample.matter.region }} · {{ sample.matter.authority }}</p>
+    <p><span class="pill warn">{{ sample.status_label }}</span> <span class="muted small">材料 {{ sample.counts.doc_total }} 项 / 待补 {{ sample.counts.gap_count }} 项 / 步骤 {{ sample.counts.step_count }} 步 / 前置等待 {{ sample.prereq.wait_days }} 天</span></p>
+    <div class="list">
+      {% for row in sample.documents %}
+      <div class="list-item"><span>{{ row.doc_id }} {{ row.name }}</span><span class="pill {% if row.state == 'gap' %}warn{% elif row.state == 'ready' %}ok{% endif %}">{{ doc_states[row.state] }}</span></div>
+      {% endfor %}
+    </div>
+    <p style="margin-top:14px"><a class="btn" href="/workbench">打开工作台</a> <a class="btn secondary" href="/intake/page">录入新条件</a></p>
   </div>
-
-  <h2>模型任务</h2>
-  <p class="lead">{{ model_task }}（正式产物：{{ artifact }}）</p>
-
-  <h2>最近清单</h2>
-  <table>
-    <tr><th>报告号</th><th>事项</th><th>状态</th><th>门禁</th><th>更新时间</th></tr>
-    {% for item in items %}
-    <tr>
-      <td><a href="/checklists/{{ item.report_id }}">{{ item.report_id }}</a></td>
-      <td>{{ item.title }}</td>
-      <td>{{ item.status }}</td>
-      <td>{{ item.gates_passed }}/{{ item.gates_total }}</td>
-      <td>{{ item.updated_at }}</td>
-    </tr>
+  <div class="card">
+    <h2>最近核对单</h2>
+    {% if items %}
+    <div class="list">
+      {% for item in items %}
+      <div class="list-item"><a href="/page?report_id={{ item.report_id }}">{{ item.title }}</a><span class="muted small">{{ item.gates_passed }}/{{ item.gates_total }}</span></div>
+      {% endfor %}
+    </div>
     {% else %}
-    <tr><td colspan="5">暂无清单，先调用 POST /checklists 生成。</td></tr>
-    {% endfor %}
-  </table>
-
-  <p class="note">报告固定八节：{% for section in report_sections %}{{ section }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
-  <p class="note">结论、材料与步骤由程序计算；运行时模型只写办理指引、材料获取说明、风险与摘要，须通过门禁。</p>
-</main>
-</body>
-</html>
+    <p class="muted">还没有记录。先在工作台运行样例，或在录入页提交办事条件。</p>
+    {% endif %}
+    {% if latest %}
+    <p class="small muted">最近：{{ latest.report_id }} · {{ latest.status }} · v{{ latest.version }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

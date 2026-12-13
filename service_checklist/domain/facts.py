@@ -321,6 +321,24 @@ def compute_facts(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def full_facts(case: dict[str, Any]) -> dict[str, Any]:
+    """程序事实 + 原始 case，供 Agent 工具与重放使用。"""
+    facts = compute_facts(case)
+    return {
+        **facts,
+        "case": case,
+        "case_id": case["case_id"].strip(),
+        "title": case["title"].strip(),
+        "as_of": case["as_of"],
+        "sources": [
+            {"name": row["name"].strip(), "version": row["version"].strip()}
+            for row in case["sources"]
+        ],
+        "user_preferences": list(case.get("user_preferences", [])),
+        "policy_refs": list(case.get("policy_refs", [])),
+    }
+
+
 def numbers_in(text_value: str) -> set[str]:
     return set(re.findall(r"\d+", text_value))
 

@@ -14,6 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
+    env:
+      PYTHONIOENCODING: utf-8
+      SERVICE_CHECKLIST_DB: build/ci.sqlite3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,51 +34,184 @@ jobs:
         run: pytest -q --junitxml=junit.xml
       - name: Synthetic evidence
         run: python scripts/ci_evidence.py
-      - name: Verify evidence
+      - name: Verify schema
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from service_checklist import __version__
+          from service_checklist.domain import spec
+          assert spec.SCHEMA_VERSION == "0.3", spec.SCHEMA_VERSION
+          assert __version__ == "0.3.0", __version__
+          print("schema ok", spec.SCHEMA_VERSION, __version__)
+          PY
+      - name: Agent evidence
+        run: python scripts/agent_evidence.py --out build/agent-evidence
+      - name: Verify agent evidence
         run: |
           python - <<'PY'
           import json
-          from pathlib import Path
-          data = json.loads(Path("build/ci-summary.json").read_text(encoding="utf-8"))
-          assert data["gates"]["passed"] == data["gates"]["total"] == 24, data["gates"]
-          assert data["counts"]["doc_total"] == 8 and data["counts"]["gap_count"] == 4, data["counts"]
-          assert data["status"] == "needs_prereq" and data["wait_days"] == 120, data
-          assert data["report_bytes"] > 0 and data["package_bytes"] > 0
+          data = json.load(open("build/agent-evidence/agent-summary.json", encoding="utf-8"))
+          assert data["schema"] == "0.3", data["schema"]
+          assert data["steps"] == 4, data["steps"]
+          assert data["tools"] == ["checklist_overview", "prereq_detail", "step_detail"], data["tools"]
+          assert data["gates"] == {"passed": 24, "total": 24}, data["gates"]
+          assert data["confirmed_version"] == 2, data["confirmed_version"]
+          assert data["status"] == "confirmed", data["status"]
+          assert data["replay"] == "pass", data["replay"]
+          assert data["tamper"] == "AgentTamperError", data["tamper"]
+          assert data["http_requests"] == 8, data["http_requests"]
+          print("agent evidence ok", data["report_id"])
+          PY
+      - name: Verify facts
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("build/ci-summary.json", encoding="utf-8"))
+          assert data["counts"] == {
+              "doc_total": 8, "ready_count": 1, "gap_count": 4,
+              "waived_count": 1, "na_count": 2, "step_count": 6,
+          }, data["counts"]
+          assert data["status"] == "needs_prereq", data["status"]
+          assert data["wait_days"] == 120, data["wait_days"]
+          assert data["resubmit_due"] == "2027-04-25", data["resubmit_due"]
+          assert data["anchors"] == [
+              "材料 8 项", "待补 4 项", "步骤 6 步",
+              "前置等待 120 天", "预计取证 2027-04-25",
+          ], data["anchors"]
+          print("facts ok", data["report_id"])
+          PY
+      - name: Verify determinism
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("build/ci-summary.json", encoding="utf-8"))
           assert data["deterministic"] is True
-          assert data["gate_failure"], "broken output must fail gates"
-          assert data["missing_config"] == "ModelConfigError"
-          assert data["http_requests"] == 2
-          sheet = Path("build/sheet.md").read_bytes()
-          assert b"\r\n" not in sheet
-          print("evidence ok", data["report_id"])
+          assert data["report_id"].startswith("SVC-")
+          print("determinism ok")
           PY
-      - name: Verify report structure
+      - name: Verify gates
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("build/ci-summary.json", encoding="utf-8"))
+          assert data["gates"] == {"passed": 24, "total": 24}, data["gates"]
+          assert data["gate_failure"] == ["G1-1"], data["gate_failure"]
+          print("gates ok")
+          PY
+      - name: Verify failure modes
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("build/ci-summary.json", encoding="utf-8"))
+          assert data["missing_config"] == "ModelConfigError", data["missing_config"]
+          assert data["http_requests"] == 2, data["http_requests"]
+          print("failure modes ok")
+          PY
+      - name: Verify report sections
         run: |
           python - <<'PY'
           from pathlib import Path
-          text = Path("build/sheet.md").read_text(encoding="utf-8")
-          for section in (
-              "一、办理结论", "二、事项与申请人基线", "三、一次性材料清单", "四、办理路径",
-              "五、缺口与补件", "六、时限与费用", "七、风险提示", "八、规则与门禁",
-          ):
-              assert text.count(section) == 1, section
-          assert sum(1 for line in text.splitlines() if line.startswith("| D-")) == 8
-          assert sum(1 for line in text.splitlines() if line.startswith("| S-")) == 6
-          print("structure ok", len(text.encode("utf-8")))
+          import sys
+          sys.path.insert(0, ".")
+          from service_checklist.domain import spec
+          report = Path("build/sheet.md").read_text(encoding="utf-8")
+          positions = [report.find(section) for section in spec.REPORT_SECTIONS]
+          assert all(position >= 0 for position in positions), positions
+          assert positions == sorted(positions), positions
+          assert len(spec.REPORT_SECTIONS) == 8
+          assert len(spec.CHECK_LABELS) == 24
+          print("sections ok")
           PY
-      - name: Verify package
+      - name: Verify package blocks
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          body = Path("build/package.txt").read_text(encoding="utf-8")
-          head, rest = body.split("\n", 1)
+          package = Path("build/package.txt").read_text(encoding="utf-8")
+          head, rest = package.split("\n", 1)
           parsed = json.loads(rest)
           assert head == f"package: {parsed['report_id']}"
-          assert parsed["schema_version"] == "0.2"
+          assert parsed["schema_version"] == "0.3"
           assert len(parsed["documents"]) == 8 and len(parsed["steps"]) == 6
           assert parsed["gates"]["passed"] == 24
           print("package ok", parsed["report_id"])
+          PY
+      - name: Verify evidence files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ("report.md", "package.txt", "summary.json"):
+              path = Path("build/evidence") / name
+              assert path.exists(), name
+              assert path.stat().st_size > 0, name
+          assert Path("build/draft.json").exists()
+          print("evidence ok")
+          PY
+      - name: Verify CLI exit codes
+        run: |
+          set +e
+          python -m service_checklist show SVC-NOPE > /dev/null 2>&1
+          show=$?
+          python -m service_checklist confirm SVC-NOPE > /dev/null 2>&1
+          confirm=$?
+          set -e
+          test "$show" = "7" || (echo "show=$show"; exit 1)
+          test "$confirm" = "7" || (echo "confirm=$confirm"; exit 1)
+          echo "cli exit codes ok"
+      - name: Verify artifact sizes
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("build/ci-summary.json", encoding="utf-8"))
+          assert data["report_bytes"] > 5000, data["report_bytes"]
+          assert data["package_bytes"] > 2000, data["package_bytes"]
+          print("sizes ok", data["report_bytes"], data["package_bytes"])
+          PY
+      - name: Verify pages and route contract
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from fastapi.testclient import TestClient
+          from service_checklist.iface.web import app
+          routes = [r for r in app.routes if r.path not in {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}]
+          assert len(routes) == 26, len(routes)
+          assert len({r.path for r in routes}) == 23, len({r.path for r in routes})
+          client = TestClient(app)
+          for path in ("/", "/workbench", "/reports/page", "/intake/page", "/agent/page", "/settings/page", "/about", "/page?report_id=SVC-C5F2955D48DC"):
+              response = client.get(path)
+              assert response.status_code == 200, (path, response.status_code)
+          print("routes ok", len(routes), "pages 8")
+          PY
+      - name: Verify docs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for path in ("README.md", "README.en.md", "CHANGELOG.md", "docs/BUILD_STATUS.md", "docs/AI_CAPABILITIES.md"):
+              text = Path(path).read_text(encoding="utf-8")
+              assert "0.3.0" in text or "阶段 C" in text or "Stage C" in text, path
+          for path in ("README.md", "README.en.md"):
+              text = Path(path).read_text(encoding="utf-8")
+              assert "Genevieve Archer" in text, path
+              assert "JohnAbuhl@outlook.com" in text, path
+          metadata = Path("pyproject.toml").read_text(encoding="utf-8")
+          assert "Genevieve Archer" in metadata and "JohnAbuhl@outlook.com" in metadata, "pyproject.toml"
+          print("docs ok")
+          PY
+      - name: Verify screenshots
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("docs/screenshots")
+          names = [f"{i:02d}-" for i in range(1, 11)]
+          files = sorted(root.glob("*.png"))
+          assert len(files) == 10, len(files)
+          for prefix in names:
+              match = [f for f in files if f.name.startswith(prefix)]
+              assert match, prefix
+              assert match[0].stat().st_size > 20000, match[0]
+          print("screenshots ok", len(files))
           PY
       - name: Upload JUnit
         if: always()
@@ -91,3 +227,24 @@ jobs:
           name: synthetic-evidence-${{ matrix.python-version }}
           path: build/
           if-no-files-found: warn
+      - name: Upload agent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-evidence-${{ matrix.python-version }}
+          path: build/agent-evidence/
+          if-no-files-found: warn
+      - name: Upload sheet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-${{ matrix.python-version }}
+          path: |
+            build/sheet.md
+            build/package.txt
+          if-no-files-found: warn
+      - name: Write summary
+        if: always()
+        run: |
+          echo "### service-checklist" >> "$GITHUB_STEP_SUMMARY"
+          cat build/ci-summary.json >> "$GITHUB_STEP_SUMMARY" || true

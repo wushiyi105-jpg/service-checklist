@@ -9,6 +9,12 @@ import httpx
 
 from service_checklist.domain import spec
 
+ENV_BASE_URL = "SERVICE_CHECKLIST_MODEL_BASE_URL"
+ENV_API_KEY = "SERVICE_CHECKLIST_MODEL_API_KEY"
+ENV_MODEL = "SERVICE_CHECKLIST_MODEL_NAME"
+ENV_TIMEOUT = "SERVICE_CHECKLIST_MODEL_TIMEOUT"
+LEGACY_URL = "SERVICE_CHECKLIST_MODEL_URL"
+
 
 class ModelConfigError(RuntimeError):
     """Raised when the runtime model endpoint is not configured."""
@@ -178,13 +184,19 @@ def parse_output(raw: str, facts: dict[str, Any]) -> dict[str, Any]:
 
 
 def _endpoint() -> tuple[str, str, str, float]:
-    url = os.environ.get("SERVICE_CHECKLIST_MODEL_URL", "").strip()
-    key = os.environ.get("SERVICE_CHECKLIST_MODEL_API_KEY", "").strip()
-    model = os.environ.get("SERVICE_CHECKLIST_MODEL_NAME", "").strip()
-    timeout = float(os.environ.get("SERVICE_CHECKLIST_MODEL_TIMEOUT", "60") or 60)
+    base = os.environ.get(ENV_BASE_URL, "").strip()
+    legacy = os.environ.get(LEGACY_URL, "").strip()
+    if base:
+        url = base.rstrip("/") + "/chat/completions"
+    else:
+        url = legacy
+    key = os.environ.get(ENV_API_KEY, "").strip()
+    model = os.environ.get(ENV_MODEL, "").strip()
+    timeout = float(os.environ.get(ENV_TIMEOUT, "60") or 60)
     if not url or not key or not model:
         raise ModelConfigError(
-            "SERVICE_CHECKLIST_MODEL_URL / SERVICE_CHECKLIST_MODEL_API_KEY / SERVICE_CHECKLIST_MODEL_NAME 未配置"
+            "SERVICE_CHECKLIST_MODEL_BASE_URL / SERVICE_CHECKLIST_MODEL_API_KEY / "
+            "SERVICE_CHECKLIST_MODEL_NAME 未配置"
         )
     return url, key, model, timeout
 
@@ -206,3 +218,73 @@ def call_model(messages: list[dict[str, str]], facts: dict[str, Any]) -> dict[st
     except (KeyError, IndexError, TypeError) as exc:
         raise ModelOutputError(f"unexpected response envelope: {exc}") from exc
     return parse_output(content, facts)
+
+
+class HttpTransport:
+    """Single-shot OpenAI-compatible transport for Agent decisions and BYOK probe."""
+
+    def __init__(
+        self,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        name: str | None = None,
+        timeout: float | None = None,
+    ) -> None:
+        self.base_url = (base_url or os.environ.get(ENV_BASE_URL, "")).strip()
+        if not self.base_url:
+            legacy = os.environ.get(LEGACY_URL, "").strip()
+            self.base_url = legacy.rsplit("/chat/completions", 1)[0].rstrip("/") if legacy else ""
+        self.api_key = (api_key or os.environ.get(ENV_API_KEY, "")).strip()
+        self.name = (name or os.environ.get(ENV_MODEL, "")).strip()
+        raw_timeout = timeout or os.environ.get(ENV_TIMEOUT, "").strip()
+        self.timeout = float(raw_timeout) if raw_timeout else 45.0
+        if not self.base_url or not self.api_key or not self.name:
+            raise ModelConfigError(
+                "configure SERVICE_CHECKLIST_MODEL_BASE_URL, "
+                "SERVICE_CHECKLIST_MODEL_API_KEY and SERVICE_CHECKLIST_MODEL_NAME"
+            )
+        if self.timeout <= 0:
+            raise ModelConfigError("SERVICE_CHECKLIST_MODEL_TIMEOUT must be positive")
+        self.requests_made = 0
+
+    def complete(self, messages: list[dict[str, str]]) -> str:
+        payload = {
+            "model": self.name,
+            "messages": messages,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+        }
+        url = self.base_url.rstrip("/") + "/chat/completions"
+        self.requests_made += 1
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                response = client.post(
+                    url,
+                    json=payload,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+        except httpx.TimeoutException as exc:
+            raise ModelTimeoutError("model call timed out") from exc
+        except httpx.HTTPError as exc:
+            raise ModelHTTPError(f"model transport error: {exc}") from exc
+        if response.status_code != 200:
+            raise ModelHTTPError(f"model endpoint returned {response.status_code}")
+        try:
+            content = response.json()["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ModelOutputError(f"unexpected response envelope: {exc}") from exc
+        if not isinstance(content, str):
+            raise ModelOutputError("message content must be a string")
+        return content
+
+
+def probe_model(transport: Any | None = None) -> dict[str, Any]:
+    """One minimal request used by the BYOK connectivity check."""
+    transport = transport or HttpTransport()
+    messages = [
+        {"role": "system", "content": "只回复 OK"},
+        {"role": "user", "content": "OK"},
+    ]
+    content = transport.complete(messages)
+    requests = getattr(transport, "requests_made", 1)
+    return {"status": "ok", "detail": content[:80], "requests": requests}

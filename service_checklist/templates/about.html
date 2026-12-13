@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>能力与边界</h1><p>v{{ version }} · 规则 {{ rule_version }} · 程序计算事实，模型只负责表达。</p></section>
+<div class="row">
+  <div class="card">
+    <h2>固定八节</h2>
+    <ol>{% for section in sections %}<li>{{ section }}</li>{% endfor %}</ol>
+    <h2 style="margin-top:18px">规则</h2>
+    <table>{% for row in rules %}<tr><td class="mono">{{ row.code }}</td><td>{{ row.name }}</td><td class="muted small">{{ row.effect }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>24 项门禁</h2>
+    <table>{% for code,label in checks.items() %}<tr><td class="mono">{{ code }}</td><td>{{ label }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><h2>边界</h2><p class="small muted">样例为合成数据，不代表真实办理结果；所有结论以属地政务公开指南和受理窗口为准。系统不承诺办成，不建议找关系、加急费或内部渠道。Agent 证据只覆盖合成 HTTP stub，未使用真实 Key。</p></div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero"><h1>工作台</h1><p>样例「{{ case.title }}」的程序事实与一次性材料清单；页面只展示已算定的结论。</p></section>
+<div class="grid">
+  <div class="card metric"><div class="label">事项结论</div><div class="value" style="font-size:22px">{{ sample.status_label }}</div></div>
+  <div class="card metric"><div class="label">材料 / 待补</div><div class="value">{{ sample.counts.doc_total }} / {{ sample.counts.gap_count }}</div></div>
+  <div class="card metric"><div class="label">步骤</div><div class="value">{{ sample.counts.step_count }}</div></div>
+  <div class="card metric"><div class="label">前置等待</div><div class="value">{{ sample.prereq.wait_days }} 天</div></div>
+</div>
+<div class="row">
+  <div class="card">
+    <h2>一次性材料清单</h2>
+    <table><tr><th>编号</th><th>材料</th><th>状态</th><th>说明</th></tr>
+    {% for row in sample.documents %}
+    <tr><td>{{ row.doc_id }}</td><td>{{ row.name }}</td><td><span class="pill {% if row.state == 'gap' %}warn{% elif row.state == 'ready' %}ok{% endif %}">{{ doc_states[row.state] }}</span></td><td>{{ row.note }}</td></tr>
+    {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>办理路径</h2>
+    <table><tr><th>步骤</th><th>环节</th><th>渠道</th><th>日期</th></tr>
+    {% for row in sample.steps %}
+    <tr><td>{{ row.step_id }}</td><td>{{ row.name }}</td><td>{{ channel_labels[row.channel] }}</td><td>{{ row.date }}</td></tr>
+    {% endfor %}
+    </table>
+    <h3>下一步</h3>
+    <p><a class="btn" href="/intake/page">录入条件生成核对单</a></p>
+    <p class="small muted">最近记录：{% if latest %}<a href="/page?report_id={{ latest.report_id }}">{{ latest.report_id }}</a>{% else %}暂无{% endif %}</p>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <h2>原因链</h2>
+  <ul>{% for row in sample.reasons %}<li><span class="mono">{{ row.code }}</span> {{ row.say }}</li>{% else %}<li class="muted">未触发限制性规则。</li>{% endfor %}</ul>
+</div>
+{% endblock %}
